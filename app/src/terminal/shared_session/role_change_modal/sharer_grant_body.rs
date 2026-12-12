@@ -1,3 +1,5 @@
+use warp_core::ui::appearance::Appearance;
+use warp_core::ui::theme::color::internal_colors;
 use warpui::elements::{
     Container, CrossAxisAlignment, Flex, MainAxisAlignment, MouseStateHandle, ParentElement, Text,
 };
@@ -7,9 +9,6 @@ use warpui::ui_components::button::ButtonVariant;
 use warpui::ui_components::components::{UiComponent, UiComponentStyles};
 use warpui::ui_components::text::Span;
 use warpui::{AppContext, Element, Entity, SingletonEntity, TypedActionView, View, ViewContext};
-
-use crate::appearance::Appearance;
-use crate::ui_components::blended_colors;
 
 use super::{MODAL_PADDING, TEXT_FONT_SIZE};
 const BUTTON_HEIGHT: f32 = 40.;
@@ -117,7 +116,7 @@ impl View for SharerGrantBody {
             Flex::column()
                 .with_child(
                     Text::new_inline(text1, appearance.ui_font_family(), TEXT_FONT_SIZE)
-                        .with_color(blended_colors::text_main(
+                        .with_color(internal_colors::text_main(
                             appearance.theme(),
                             appearance.theme().background(),
                         ))
@@ -126,7 +125,7 @@ impl View for SharerGrantBody {
                 )
                 .with_child(
                     Text::new_inline(text2, appearance.ui_font_family(), TEXT_FONT_SIZE)
-                        .with_color(blended_colors::text_main(
+                        .with_color(internal_colors::text_main(
                             appearance.theme(),
                             appearance.theme().background(),
                         ))

@@ -1,20 +1,16 @@
-use warpui::{
-    elements::{Flex, MouseStateHandle, ParentElement},
-    fonts::Weight,
-    ui_components::components::{UiComponent, UiComponentStyles},
-    AppContext, Element,
-};
-
-use crate::{
-    appearance::Appearance,
-    cloud_object::CloudObjectMetadata,
-    drive::{index::DriveIndexAction, CloudObjectTypeAndId, DriveObjectType},
-    notebooks::CloudNotebook,
-    themes::theme::Fill,
-};
+use cloud_object_models::CloudNotebook;
+use cloud_objects::cloud_object::CloudObjectMetadata;
+use cloud_objects::drive::CloudObjectTypeAndId;
+use warp_core::ui::appearance::Appearance;
+use warp_core::ui::theme::Fill;
+use warpui::elements::{Flex, MouseStateHandle, ParentElement};
+use warpui::fonts::Weight;
+use warpui::ui_components::components::{UiComponent, UiComponentStyles};
+use warpui::{AppContext, Element};
 
 use super::{WarpDriveItem, WarpDriveItemId};
-
+use crate::drive::DriveObjectType;
+use crate::drive::index::DriveIndexAction;
 #[derive(Clone)]
 pub struct WarpDriveNotebook {
     id: CloudObjectTypeAndId,

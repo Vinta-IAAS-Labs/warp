@@ -19,12 +19,12 @@ pub mod supported_servers;
 mod transport;
 pub mod types;
 
-pub use config::{default_init_params, LanguageId, LspServerConfig};
-pub use jsonrpc::{JsonRpcService, ServerNotificationEvent, Transport};
-pub use lsp_types::{
-    notification::{self},
-    Position, Range,
-};
+pub use config::{LanguageId, LspServerConfig, default_init_params};
+#[cfg(not(target_arch = "wasm32"))]
+use jsonrpc::JsonRpcService;
+use jsonrpc::ServerNotificationEvent;
+pub use lsp_types::notification::{self};
+pub use lsp_types::{Position, Range};
 pub use manager::{LspManagerModel, LspManagerModelEvent};
 pub use model::{
     BackgroundTaskInfo, DocumentDiagnostics, LanguageServerId, LspEvent, LspServerModel, LspState,
@@ -52,12 +52,13 @@ impl std::fmt::Display for LspServerLogLevel {
     }
 }
 
+use std::sync::Arc;
+
 use anyhow::Result;
 #[cfg(not(target_arch = "wasm32"))]
 use simple_logger::SimpleLogger;
-use std::sync::Arc;
-use warpui::r#async::executor::Background;
-use warpui::AppContext;
+use warpui_core::AppContext;
+use warpui_core::r#async::executor::Background;
 
 pub struct LspServiceInitializationResult {
     pub service: LspService,

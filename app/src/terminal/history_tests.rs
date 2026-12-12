@@ -1,31 +1,28 @@
-use crate::{
-    ai::agent::conversation::AIConversationId,
-    terminal::{
-        model::{
-            block::{AgentInteractionMetadata, SerializedAIMetadata, SerializedBlock},
-            bootstrap::BootstrapStage,
-            session::command_executor::testing::TestCommandExecutor,
-            session::{BootstrapSessionType, Session, SessionId, SessionInfo},
-            test_utils::TestBlockBuilder,
-        },
-        shell::ShellType,
-        History,
-    },
-    test_util::{Stub, VirtualFS},
-};
-use chrono::Local;
-use futures::future::join_all;
-use futures::Future;
-use futures_lite::StreamExt;
-use itertools::Itertools;
-use warp_core::command::ExitCode;
-use warpui::{App, ModelHandle};
-
 use std::path::PathBuf;
 use std::pin::pin;
 use std::sync::Arc;
 
+use ai_types::AIConversationId;
+use chrono::Local;
+use futures::Future;
+use futures::future::join_all;
+use futures_lite::StreamExt;
+use itertools::Itertools;
+use virtual_fs::{Stub, VirtualFS};
+use warp_core::SessionId;
+use warp_core::command::ExitCode;
+use warp_terminal::shell::ShellType;
+use warpui::{App, ModelHandle};
+
 use super::{HistoryEntry, HistoryEvent, PersistedCommand, ShellHost};
+use crate::terminal::History;
+use crate::terminal::model::block::{
+    AgentInteractionMetadata, SerializedAIMetadata, SerializedBlock,
+};
+use crate::terminal::model::bootstrap::BootstrapStage;
+use crate::terminal::model::session::command_executor::testing::TestCommandExecutor;
+use crate::terminal::model::session::{BootstrapSessionType, Session, SessionInfo};
+use crate::terminal::model::test_utils::TestBlockBuilder;
 
 impl History {
     /// Returns a Future that completes when `History` is initialized for all sessions with IDs in
@@ -43,11 +40,12 @@ impl History {
             if !is_session_initialized {
                 let (tx, rx) = async_channel::unbounded();
                 let history_handle_clone = history_handle.clone();
-                history_handle.update(app, move |_, ctx| {
-                    ctx.subscribe_to_model(&history_handle_clone, move |_, event, _| {
-                        let HistoryEvent::Initialized(event_id) = event;
-                        if session_id == *event_id {
-                            let _ = tx.try_send(());
+                app.update(|ctx| {
+                    ctx.subscribe_to_model(&history_handle_clone, move |_, event, _| match event {
+                        HistoryEvent::Initialized(event_id) => {
+                            if session_id == *event_id {
+                                let _ = tx.try_send(());
+                            }
                         }
                     });
                 });

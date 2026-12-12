@@ -1,43 +1,38 @@
 use settings::Setting;
-use warp_core::{report_if_error, ui::Icon};
+use warp_core::ui::Icon;
+use warp_core::ui::appearance::Appearance;
+use warp_core::ui::theme::color::internal_colors;
+use warp_errors::report_if_error;
+use warpui::elements::{
+    ChildAnchor, Container, CrossAxisAlignment, Flex, MainAxisSize, OffsetPositioning,
+    ParentAnchor, ParentElement, ParentOffsetBounds, Shrinkable, Stack, Text,
+};
+use warpui::fonts::{Properties, Weight};
+use warpui::keymap::Keystroke;
+use warpui::prelude::{ConstrainedBox, Cursor, Empty, Hoverable, MouseStateHandle, vec2f};
+use warpui::scene::{Border, CornerRadius, Radius};
+use warpui::ui_components::checkbox::Checkbox;
+use warpui::ui_components::components::{UiComponent, UiComponentStyles};
 use warpui::{
-    elements::{
-        ChildAnchor, Container, CrossAxisAlignment, Flex, MainAxisSize, OffsetPositioning,
-        ParentAnchor, ParentElement, ParentOffsetBounds, Shrinkable, Stack, Text,
-    },
-    fonts::{Properties, Weight},
-    keymap::Keystroke,
-    prelude::{vec2f, ConstrainedBox, Cursor, Empty, Hoverable, MouseStateHandle},
-    scene::{Border, CornerRadius, Radius},
-    ui_components::{
-        checkbox::Checkbox,
-        components::{UiComponent, UiComponentStyles},
-    },
     AppContext, Element, Entity, ModelHandle, SingletonEntity, TypedActionView, View, ViewContext,
 };
 
-use crate::{
-    ai::blocklist::agent_view::{
-        AgentViewController, AgentViewControllerEvent, ENTER_AGENT_VIEW_NEW_CONVERSATION_KEYSTROKE,
-        ENTER_CLOUD_AGENT_VIEW_NEW_CONVERSATION_KEYSTROKE,
-    },
-    appearance::Appearance,
-    settings::{AISettings, AISettingsChangedEvent, InputModeSettings},
-    terminal::{
-        self,
-        event::BlockType,
-        input::message_bar::{common::render_standard_message, Message, MessageItem},
-        model_events::{ModelEvent, ModelEventDispatcher},
-        settings::{TerminalSettings, TerminalSettingsChangedEvent},
-        view::TerminalAction,
-    },
-    ui_components::blended_colors,
-    util::bindings::keybinding_name_to_keystroke,
-    workspace::tab_settings::TabSettings,
-    workspace::tab_settings::TabSettingsChangedEvent,
-    workspace::view::TOGGLE_RIGHT_PANEL_BINDING_NAME,
-    WorkspaceAction,
+use crate::WorkspaceAction;
+use crate::ai::blocklist::agent_view::{
+    AgentViewController, AgentViewControllerEvent, AgentViewEntryOrigin,
+    ENTER_AGENT_VIEW_NEW_CONVERSATION_KEYSTROKE, ENTER_CLOUD_AGENT_VIEW_NEW_CONVERSATION_KEYSTROKE,
 };
+use crate::settings::{AISettings, AISettingsChangedEvent, InputModeSettings};
+use crate::terminal::event::BlockType;
+use crate::terminal::input::message_bar::common::render_standard_message;
+use crate::terminal::input::message_bar::{Message, MessageItem};
+use crate::terminal::model_events::{ModelEvent, ModelEventDispatcher};
+use crate::terminal::settings::{TerminalSettings, TerminalSettingsChangedEvent};
+use crate::terminal::view::TerminalAction;
+use crate::terminal::{self};
+use crate::util::bindings::keybinding_name_to_keystroke;
+use crate::workspace::tab_settings::{TabSettings, TabSettingsChangedEvent};
+use crate::workspace::view::TOGGLE_RIGHT_PANEL_BINDING_NAME;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TerminalViewZeroStateAction {
@@ -71,13 +66,13 @@ impl TerminalViewZeroStateBlock {
         ctx.subscribe_to_model(
             model_events_dispatcher,
             move |me, model_events_dispatcher, event, ctx| {
-                if let ModelEvent::BlockCompleted(block_completed) = event {
-                    if matches!(block_completed.block_type, BlockType::User(..)) {
-                        me.should_hide = true;
-                        ctx.unsubscribe_to_model(&model_events_dispatcher);
-                        ctx.unsubscribe_to_model(&controller_clone);
-                        ctx.notify();
-                    }
+                if let ModelEvent::BlockCompleted(block_completed) = event
+                    && matches!(block_completed.block_type, BlockType::User(..))
+                {
+                    me.should_hide = true;
+                    ctx.unsubscribe_to_model(&model_events_dispatcher);
+                    ctx.unsubscribe_to_model(&controller_clone);
+                    ctx.notify();
                 }
             },
         );
@@ -89,13 +84,12 @@ impl TerminalViewZeroStateBlock {
                 final_exchange_count,
                 ..
             } = event
+                && original_exchange_count != final_exchange_count
             {
-                if original_exchange_count != final_exchange_count {
-                    me.should_hide = true;
-                    ctx.unsubscribe_to_model(&model_events_clone);
-                    ctx.unsubscribe_to_model(&controller);
-                    ctx.notify()
-                }
+                me.should_hide = true;
+                ctx.unsubscribe_to_model(&model_events_clone);
+                ctx.unsubscribe_to_model(&controller);
+                ctx.notify()
             }
         });
 
@@ -193,7 +187,11 @@ impl View for TerminalViewZeroStateBlock {
                         MessageItem::text("start a new agent conversation"),
                     ],
                     |ctx| {
-                        ctx.dispatch_typed_action(TerminalAction::StartNewAgentConversation);
+                        ctx.dispatch_typed_action(TerminalAction::StartNewAgentConversation {
+                            origin: AgentViewEntryOrigin::Input {
+                                was_prompt_autodetected: false,
+                            },
+                        });
                     },
                     self.state_handles.start_new_conversation.clone(),
                 )]),
@@ -232,24 +230,23 @@ impl View for TerminalViewZeroStateBlock {
             ),
         ];
 
-        if *TabSettings::as_ref(app).show_code_review_button {
-            if let Some(keystroke) =
+        if *TabSettings::as_ref(app).show_code_review_button
+            && let Some(keystroke) =
                 keybinding_name_to_keystroke(TOGGLE_RIGHT_PANEL_BINDING_NAME, app)
-            {
-                items.push(render_standard_message(
-                    Message::new(vec![MessageItem::clickable(
-                        vec![
-                            MessageItem::keystroke(keystroke),
-                            MessageItem::text("open code review"),
-                        ],
-                        |ctx| {
-                            ctx.dispatch_typed_action(WorkspaceAction::ToggleRightPanel);
-                        },
-                        self.state_handles.open_code_review.clone(),
-                    )]),
-                    app,
-                ));
-            }
+        {
+            items.push(render_standard_message(
+                Message::new(vec![MessageItem::clickable(
+                    vec![
+                        MessageItem::keystroke(keystroke),
+                        MessageItem::text("open code review"),
+                    ],
+                    |ctx| {
+                        ctx.dispatch_typed_action(WorkspaceAction::ToggleRightPanel);
+                    },
+                    self.state_handles.open_code_review.clone(),
+                )]),
+                app,
+            ));
         }
 
         if InputModeSettings::handle(app)
@@ -342,9 +339,11 @@ impl TypedActionView for TerminalViewZeroStateBlock {
             TerminalViewZeroStateAction::Dismiss => {
                 self.should_hide = true;
                 TerminalSettings::handle(ctx).update(ctx, |settings, ctx| {
-                    report_if_error!(settings
-                        .show_terminal_zero_state_block
-                        .set_value(false, ctx));
+                    report_if_error!(
+                        settings
+                            .show_terminal_zero_state_block
+                            .set_value(false, ctx)
+                    );
                 });
                 ctx.notify();
             }
@@ -352,9 +351,11 @@ impl TypedActionView for TerminalViewZeroStateBlock {
                 let ai_settings = AISettings::handle(ctx);
                 let new_value = !*ai_settings.as_ref(ctx).nld_in_terminal_enabled_internal;
                 ai_settings.update(ctx, |settings, ctx| {
-                    report_if_error!(settings
-                        .nld_in_terminal_enabled_internal
-                        .set_value(new_value, ctx));
+                    report_if_error!(
+                        settings
+                            .nld_in_terminal_enabled_internal
+                            .set_value(new_value, ctx)
+                    );
                 });
                 ctx.notify();
             }
@@ -379,7 +380,7 @@ fn render_nld_checkbox(mouse_state: MouseStateHandle, app: &AppContext) -> Box<d
                 .main_text_color(theme.background())
                 .into_solid(),
         ),
-        background: Some(blended_colors::neutral_3(theme).into()),
+        background: Some(internal_colors::neutral_3(theme).into()),
         font_size: Some(appearance.monospace_font_size()),
         height: Some(appearance.monospace_font_size() + 2.),
         width: Some(appearance.monospace_font_size() + 2.),
@@ -389,7 +390,7 @@ fn render_nld_checkbox(mouse_state: MouseStateHandle, app: &AppContext) -> Box<d
         ..Default::default()
     };
     let hovered_styles = styles.merge(UiComponentStyles {
-        background: Some(blended_colors::neutral_4(theme).into()),
+        background: Some(internal_colors::neutral_4(theme).into()),
         ..Default::default()
     });
 

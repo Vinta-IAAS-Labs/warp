@@ -1,38 +1,28 @@
 //! Rendering logic for todo list components in AI blocks.
 
+use warp_core::ui::appearance::Appearance;
+use warp_core::ui::icons::Icon;
+use warp_core::ui::theme::color::internal_colors;
+use warpui::elements::{
+    Border, ConstrainedBox, Container, CornerRadius, CrossAxisAlignment, Empty, Flex, Highlight,
+    ParentElement, Radius, Shrinkable, Text,
+};
 use warpui::fonts::Properties;
 use warpui::text_layout::TextStyle;
-use warpui::{
-    elements::{
-        Border, ConstrainedBox, Container, CornerRadius, CrossAxisAlignment, Empty, Flex,
-        Highlight, ParentElement, Radius, Shrinkable, Text,
-    },
-    AppContext, Element, SingletonEntity,
-};
-
-use crate::ai::agent::conversation::{AIConversation, TodoStatus};
-use crate::ai::agent::icons::{gray_stop_icon, in_progress_icon, pending_icon, succeeded_icon};
-use crate::ai::agent::todos::AIAgentTodoList;
-use crate::ai::agent::{AIAgentTodo, MessageId};
-use crate::ai::blocklist::inline_action::inline_action_icons::cancelled_icon;
-use crate::{
-    ai::{
-        agent::icons::todo_list_icon,
-        blocklist::{
-            block::{AIBlockAction, TodoListElementState},
-            inline_action::{
-                inline_action_header::{
-                    ExpandedConfig, HeaderConfig, InteractionMode, INLINE_ACTION_HORIZONTAL_PADDING,
-                },
-                inline_action_icons::icon_size,
-            },
-        },
-    },
-    appearance::Appearance,
-    ui_components::{blended_colors, icons::Icon},
-};
+use warpui::{AppContext, Element, SingletonEntity};
 
 use super::WithContentItemSpacing;
+use crate::ai::agent::conversation::{AIConversation, TodoStatus};
+use crate::ai::agent::icons::{
+    gray_stop_icon, in_progress_icon, pending_icon, succeeded_icon, todo_list_icon,
+};
+use crate::ai::agent::todos::AIAgentTodoList;
+use crate::ai::agent::{AIAgentTodo, MessageId};
+use crate::ai::blocklist::block::{AIBlockAction, TodoListElementState};
+use crate::ai::blocklist::inline_action::inline_action_header::{
+    ExpandedConfig, HeaderConfig, INLINE_ACTION_HORIZONTAL_PADDING, InteractionMode,
+};
+use crate::ai::blocklist::inline_action::inline_action_icons::{cancelled_icon, icon_size};
 
 pub(super) fn render_todos(
     id: &MessageId,
@@ -104,7 +94,7 @@ pub(super) fn render_todos(
 fn render_todo(todo: &AIAgentTodo, status: TodoStatus, app: &AppContext) -> Box<dyn Element> {
     let appearance = Appearance::as_ref(app);
     let theme = appearance.theme();
-    let text_color = blended_colors::text_main(theme, theme.surface_1());
+    let text_color = internal_colors::text_main(theme, theme.surface_1());
     let icon = match status {
         TodoStatus::Pending => pending_icon(appearance),
         TodoStatus::InProgress => in_progress_icon(appearance),
@@ -134,7 +124,7 @@ fn render_todo(todo: &AIAgentTodo, status: TodoStatus, app: &AppContext) -> Box<
         let strikethrough_highlight = Highlight::new().with_text_style(
             TextStyle::new()
                 .with_show_strikethrough(true)
-                .with_foreground_color(blended_colors::neutral_5(theme)),
+                .with_foreground_color(internal_colors::neutral_5(theme)),
         );
 
         item_text = item_text.with_single_highlight(strikethrough_highlight, highlight_indices);
@@ -164,7 +154,7 @@ pub(super) fn render_completed_todo_items(
 ) -> Option<Box<dyn Element>> {
     let appearance = Appearance::as_ref(app);
     let theme = appearance.theme();
-    let sub_text_color = blended_colors::text_sub(theme, theme.surface_1());
+    let sub_text_color = internal_colors::text_sub(theme, theme.surface_1());
 
     // Create a check mark icon
     let check_icon = Container::new(

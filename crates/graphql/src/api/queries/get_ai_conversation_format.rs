@@ -1,9 +1,10 @@
-use crate::{
-    ai::AIConversationFormat, error::UserFacingError, request_context::RequestContext,
-    response_context::ResponseContext, schema,
-};
+use warp_graphql_schema::schema;
 
 use super::list_ai_conversations::ListAIConversationsInput;
+use crate::ai::AIConversationFormat;
+use crate::error::UserFacingError;
+use crate::request_context::RequestContext;
+use crate::response_context::ResponseContext;
 
 #[derive(cynic::QueryVariables, Debug)]
 pub struct GetAIConversationFormatVariables {

@@ -1,4 +1,7 @@
-use crate::{error::UserFacingError, request_context::RequestContext, schema};
+use warp_graphql_schema::schema;
+
+use crate::error::UserFacingError;
+use crate::request_context::RequestContext;
 
 /// A GraphQL query to fetch attachments for a specific task.
 ///

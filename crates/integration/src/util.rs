@@ -1,29 +1,20 @@
-use itertools::Itertools as _;
-use std::fs::OpenOptions;
+use std::fs::{OpenOptions, create_dir_all, write};
 use std::io::Write;
-use std::path::PathBuf;
-use std::{
-    fs::{create_dir_all, write},
-    path::Path,
-};
+use std::path::{Path, PathBuf};
+
+use itertools::Itertools as _;
 use strum::IntoEnumIterator;
 use strum_macros::EnumIter;
-
 use version_compare::Version;
+use warp::integration_testing::terminal::util::{
+    ExpectedOutput, current_shell_starter_and_version, default_histfile_directory,
+};
+use warp::integration_testing::view_getters;
+use warp_terminal::shell;
+use warp_terminal::shell::ShellType;
+use warpui_core::{App, WindowId};
 
 use crate::builder::cargo_target_tmpdir;
-use warp::{
-    integration_testing::{
-        terminal::util::{
-            current_shell_starter_and_version, default_histfile_directory, ExpectedOutput,
-        },
-        view_getters,
-    },
-    terminal::shell::ShellType,
-};
-use warpui::{App, WindowId};
-
-use warp::terminal::shell;
 
 pub fn get_input_buffer(
     app: &App,
@@ -205,7 +196,7 @@ pub fn write_histfiles_for_test<P>(
                 contents
             }
         };
-        println!("histfile path:{:?}", &path);
+        println!("histfile path:{:?}", path);
         if let Err(e) = write(&path, histfile_contents.as_bytes()) {
             panic!("Could not write histfile {:?}: {}", path.to_str(), e);
         }

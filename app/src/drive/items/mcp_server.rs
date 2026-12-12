@@ -1,12 +1,14 @@
+use cloud_object_models::CloudMCPServer;
+use cloud_objects::cloud_object::CloudObjectMetadata;
+use cloud_objects::drive::CloudObjectTypeAndId;
+use warp_core::ui::appearance::Appearance;
+use warp_core::ui::theme::Fill;
+use warpui::elements::MouseStateHandle;
+use warpui::{AppContext, Element};
+
 use super::{WarpDriveItem, WarpDriveItemId};
-use crate::{
-    ai::mcp::CloudMCPServer,
-    appearance::Appearance,
-    cloud_object::CloudObjectMetadata,
-    drive::{index::DriveIndexAction, CloudObjectTypeAndId, DriveObjectType},
-    themes::theme::Fill,
-};
-use warpui::{elements::MouseStateHandle, AppContext, Element};
+use crate::drive::DriveObjectType;
+use crate::drive::index::DriveIndexAction;
 
 #[derive(Clone)]
 pub struct WarpDriveMCPServer {

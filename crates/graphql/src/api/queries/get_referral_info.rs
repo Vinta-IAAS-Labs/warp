@@ -1,4 +1,6 @@
-use crate::{request_context::RequestContext, schema};
+use warp_graphql_schema::schema;
+
+use crate::request_context::RequestContext;
 
 /*
 query GetReferralInfo($requestContext: RequestContext!) {

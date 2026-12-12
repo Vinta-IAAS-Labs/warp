@@ -1,4 +1,7 @@
-use super::{chunker::Fragment, Error};
+use repo_metadata::Entry;
+
+use super::Error;
+use super::chunker::Fragment;
 
 mod hash;
 mod node;
@@ -11,7 +14,6 @@ pub(super) use node::NodeLens;
 pub(super) use serialized_tree::SerializedCodebaseIndex;
 pub(super) use tree::MerkleTree;
 
-use crate::index::Entry;
 cfg_if::cfg_if! {
     if #[cfg(feature = "local_fs")] {
         pub(super) use node::NodeId;

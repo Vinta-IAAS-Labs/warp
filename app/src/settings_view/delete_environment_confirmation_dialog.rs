@@ -1,15 +1,13 @@
+use cloud_objects::ids::SyncId;
+use warp_core::ui::appearance::Appearance;
+use warpui::elements::{ChildView, Container, Dismiss, Empty};
+use warpui::ui_components::components::UiComponent;
 use warpui::{
-    elements::{ChildView, Container, Dismiss, Empty},
-    ui_components::components::UiComponent,
     AppContext, Element, Entity, SingletonEntity, TypedActionView, View, ViewContext, ViewHandle,
 };
 
-use crate::{
-    appearance::Appearance,
-    server::ids::SyncId,
-    ui_components::dialog::{dialog_styles, Dialog},
-    view_components::action_button::{ActionButton, DangerPrimaryTheme, NakedTheme},
-};
+use crate::ui_components::dialog::{Dialog, dialog_styles};
+use crate::view_components::action_button::{ActionButton, DangerPrimaryTheme, NakedTheme};
 
 const DIALOG_WIDTH: f32 = 450.;
 

@@ -1,12 +1,11 @@
-use crate::{
-    ai::AIConversation,
-    folder::{Folder, FolderWithDescendants},
-    generic_string_object::GenericStringObject,
-    notebook::Notebook,
-    scalars::Time,
-    schema,
-    workflow::Workflow,
-};
+use warp_graphql_schema::schema;
+
+use crate::ai::AIConversation;
+use crate::folder::{Folder, FolderWithDescendants};
+use crate::generic_string_object::GenericStringObject;
+use crate::notebook::Notebook;
+use crate::scalars::Time;
+use crate::workflow::Workflow;
 
 #[derive(cynic::QueryFragment, Debug, Clone)]
 pub struct ObjectMetadata {
@@ -43,6 +42,7 @@ pub struct ObjectUpdateSuccess {
     pub revision_ts: Time,
 }
 
+#[allow(clippy::large_enum_variant)]
 #[derive(cynic::InlineFragments, Debug, Clone)]
 pub enum CloudObject {
     AIConversation(AIConversation),
@@ -54,6 +54,7 @@ pub enum CloudObject {
     Unknown,
 }
 
+#[allow(clippy::large_enum_variant)]
 #[derive(cynic::InlineFragments, Debug, Clone)]
 pub enum CloudObjectWithDescendants {
     AIConversation(AIConversation),

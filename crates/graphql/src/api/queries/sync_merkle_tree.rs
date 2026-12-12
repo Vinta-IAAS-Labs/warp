@@ -1,10 +1,9 @@
-use crate::{
-    error::UserFacingError,
-    full_source_code_embedding::{EmbeddingConfig, NodeHash},
-    request_context::RequestContext,
-    response_context::ResponseContext,
-    schema,
-};
+use warp_graphql_schema::schema;
+
+use crate::error::UserFacingError;
+use crate::full_source_code_embedding::{EmbeddingConfig, NodeHash};
+use crate::request_context::RequestContext;
+use crate::response_context::ResponseContext;
 
 #[derive(cynic::InputObject, Debug)]
 pub struct SyncMerkleTreeInput {
@@ -30,7 +29,8 @@ crate::client::define_operation! {
 
 #[derive(cynic::QueryFragment, Debug)]
 pub struct SyncMerkleTreeError {
-    pub error: String,
+    #[cynic(rename = "error", alias)]
+    pub message: String,
 }
 
 #[derive(cynic::QueryFragment, Debug)]

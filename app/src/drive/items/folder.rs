@@ -1,19 +1,17 @@
-use warp_core::features::FeatureFlag;
-use warpui::{elements::MouseStateHandle, AppContext, Element};
-
-use crate::{
-    appearance::Appearance,
-    cloud_object::CloudObjectMetadata,
-    drive::{
-        cloud_object_styling::warp_drive_icon_color, folders::CloudFolder, index::DriveIndexAction,
-        CloudObjectTypeAndId, DriveObjectType,
-    },
-    themes::theme::Fill,
-    ui_components::icons::Icon,
-};
+use cloud_object_models::CloudFolder;
+use cloud_objects::cloud_object::CloudObjectMetadata;
+use cloud_objects::drive::CloudObjectTypeAndId;
+use warp_core::ui::appearance::Appearance;
+use warp_core::ui::icons::Icon;
+use warp_core::ui::theme::Fill;
+use warp_features::FeatureFlag;
+use warpui::elements::MouseStateHandle;
+use warpui::{AppContext, Element};
 
 use super::{WarpDriveItem, WarpDriveItemId};
-
+use crate::drive::DriveObjectType;
+use crate::drive::cloud_object_styling::warp_drive_icon_color;
+use crate::drive::index::DriveIndexAction;
 #[derive(Clone)]
 pub struct WarpDriveFolder {
     id: CloudObjectTypeAndId,

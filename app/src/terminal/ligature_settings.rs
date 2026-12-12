@@ -1,8 +1,6 @@
-use crate::features::FeatureFlag;
-
-use settings::{
-    macros::define_settings_group, RespectUserSyncSetting, Setting, SupportedPlatforms, SyncToCloud,
-};
+use settings::macros::define_settings_group;
+use settings::{RespectUserSyncSetting, Setting, SupportedPlatforms, SyncToCloud};
+use warp_features::FeatureFlag;
 use warpui::{AppContext, SingletonEntity};
 
 define_settings_group!(LigatureSettings, settings: [
@@ -11,6 +9,7 @@ define_settings_group!(LigatureSettings, settings: [
         default: false,
         supported_platforms: SupportedPlatforms::ALL,
         sync_to_cloud: SyncToCloud::Globally(RespectUserSyncSetting::Yes),
+        surface: settings::SettingSurfaces::GUI,
         private: false,
         toml_path: "appearance.text.ligature_rendering_enabled",
         description: "Whether to render font ligatures in the terminal.",

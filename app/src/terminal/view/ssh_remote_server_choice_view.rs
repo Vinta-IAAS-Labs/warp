@@ -18,29 +18,28 @@
 //! deregistered) is the parent's responsibility.
 use settings::Setting;
 use warp_core::ui::theme::color::internal_colors;
+use warp_core::{SessionId, send_telemetry_from_ctx};
+use warp_errors::report_error;
+use warpui::elements::{
+    Border, ChildView, Container, CornerRadius, CrossAxisAlignment, Flex, Hoverable,
+    MainAxisAlignment, MainAxisSize, MouseStateHandle, ParentElement, Radius, Text,
+};
+use warpui::platform::Cursor;
+use warpui::ui_components::components::{UiComponent, UiComponentStyles};
 use warpui::{
-    elements::{
-        Border, ChildView, Container, CornerRadius, CrossAxisAlignment, Flex, Hoverable,
-        MainAxisAlignment, MainAxisSize, MouseStateHandle, ParentElement, Radius, Text,
-    },
-    platform::Cursor,
-    ui_components::components::{UiComponent, UiComponentStyles},
     AppContext, Element, Entity, FocusContext, SingletonEntity, TypedActionView, View, ViewContext,
     ViewHandle,
 };
 
-use crate::{
-    ai::blocklist::{
-        block::keyboard_navigable_buttons::{rich_navigation_button, KeyboardNavigableButtons},
-        inline_action::inline_action_header::{HeaderConfig, INLINE_ACTION_HORIZONTAL_PADDING},
-    },
-    send_telemetry_from_ctx,
-    server::telemetry::TelemetryEvent,
-    terminal::model::session::SessionId,
-    terminal::warpify::settings::{SshExtensionInstallMode, WarpifySettings},
-    ui_components::blended_colors,
-    Appearance,
+use crate::Appearance;
+use crate::ai::blocklist::block::keyboard_navigable_buttons::{
+    KeyboardNavigableButtons, rich_navigation_button,
 };
+use crate::ai::blocklist::inline_action::inline_action_header::{
+    HeaderConfig, INLINE_ACTION_HORIZONTAL_PADDING,
+};
+use crate::server::telemetry::TelemetryEvent;
+use crate::terminal::warpify::settings::{SshExtensionInstallMode, WarpifySettings};
 
 const PROMPT_BORDER_RADIUS: f32 = 8.;
 
@@ -201,7 +200,7 @@ impl SshRemoteServerChoiceView {
             .with_child(manage_settings_link)
             .finish();
 
-        let border_color = blended_colors::neutral_2(theme);
+        let border_color = internal_colors::neutral_2(theme);
         Container::new(row)
             .with_padding_top(8.)
             .with_padding_bottom(8.)
@@ -241,7 +240,7 @@ impl View for SshRemoteServerChoiceView {
             .with_child(self.render_footer(appearance))
             .finish();
 
-        let border_color = blended_colors::neutral_2(theme);
+        let border_color = internal_colors::neutral_2(theme);
         let card = Container::new(content)
             .with_corner_radius(CornerRadius::with_all(Radius::Pixels(PROMPT_BORDER_RADIUS)))
             .with_background_color(theme.background().into_solid())
@@ -267,7 +266,9 @@ impl TypedActionView for SshRemoteServerChoiceView {
                     let mode = SshExtensionInstallMode::AlwaysInstall;
                     WarpifySettings::handle(ctx).update(ctx, |settings, ctx| {
                         if let Err(e) = settings.ssh_extension_install_mode.set_value(mode, ctx) {
-                            log::error!("Failed to persist ssh_extension_install_mode: {e}");
+                            report_error!(
+                                e.context("Failed to persist ssh_extension_install_mode")
+                            );
                         }
                     });
                     send_telemetry_from_ctx!(
@@ -284,7 +285,9 @@ impl TypedActionView for SshRemoteServerChoiceView {
                     let mode = SshExtensionInstallMode::NeverInstall;
                     WarpifySettings::handle(ctx).update(ctx, |settings, ctx| {
                         if let Err(e) = settings.ssh_extension_install_mode.set_value(mode, ctx) {
-                            log::error!("Failed to persist ssh_extension_install_mode: {e}");
+                            report_error!(
+                                e.context("Failed to persist ssh_extension_install_mode")
+                            );
                         }
                     });
                     send_telemetry_from_ctx!(

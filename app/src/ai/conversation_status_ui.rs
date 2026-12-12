@@ -1,13 +1,13 @@
 use warp_core::ui::appearance::Appearance;
 use warp_core::ui::color::coloru_with_opacity;
+use warp_core::ui::icons::Icon;
 use warp_core::ui::theme::{Fill, WarpTheme};
+use warpui::Element;
 use warpui::color::ColorU;
 use warpui::elements::{ConstrainedBox, Container, CornerRadius, Radius};
-use warpui::Element;
 
-use crate::ai::agent::conversation::ConversationStatus;
+use crate::ai::agent::conversation::{ConversationStatus, StatusColorStyle};
 use crate::ai::agent_conversations_model::AgentRunDisplayStatus;
-use crate::ui_components::icons::Icon;
 
 /// Padding around the status icon
 pub const STATUS_ELEMENT_PADDING: f32 = 2.;
@@ -18,7 +18,7 @@ pub trait StatusElementStyle {
 
 impl StatusElementStyle for ConversationStatus {
     fn status_icon_and_color(&self, theme: &WarpTheme) -> (Icon, ColorU) {
-        ConversationStatus::status_icon_and_color(self, theme)
+        ConversationStatus::status_icon_and_color(self, theme, StatusColorStyle::Standard)
     }
 }
 

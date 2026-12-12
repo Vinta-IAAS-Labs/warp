@@ -1,6 +1,7 @@
-use crate::env_vars::CloudEnvVarCollection;
-use crate::search::mixer::SearchMixer;
-use crate::server::ids::SyncId;
+use cloud_object_models::CloudEnvVarCollection;
+use cloud_objects::ids::SyncId;
+use warp_search_core::mixer::SearchMixer;
+
 use crate::terminal::history::LinkedWorkflowData;
 use crate::workflows::{WorkflowSource, WorkflowType};
 
@@ -48,9 +49,6 @@ pub enum CommandSearchItemAction {
     /// The user accepted a workflow search item.
     AcceptWorkflow(AcceptedWorkflow),
 
-    /// The user accepted the notebook search item.
-    AcceptNotebook(SyncId),
-
     /// The user accepted an EVC search item.
     AcceptEnvVarCollection(Box<CloudEnvVarCollection>),
 
@@ -68,5 +66,5 @@ pub enum CommandSearchItemAction {
 }
 
 #[cfg(test)]
-#[path = "searcher_test.rs"]
+#[path = "searcher_tests.rs"]
 mod tests;

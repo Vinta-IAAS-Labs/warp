@@ -1,29 +1,21 @@
-#[cfg_attr(feature = "v2", path = "v2.rs")]
-#[cfg_attr(not(feature = "v2"), path = "legacy.rs")]
-mod imp;
-use imp::*;
-
-#[cfg(not(feature = "v2"))]
-pub use imp::SignatureAtTokenIndex;
+mod legacy;
+pub use legacy::SignatureAtTokenIndex;
+use legacy::*;
 
 mod errors;
 pub use errors::{ArgumentError, ParseError, ParseErrorReason};
 pub mod hir;
 pub mod simple;
 
-use derive_new::new;
+use hir::{ArgType, Command, Expression, ExternalCommand};
 use itertools::Itertools;
 use lazy_static::lazy_static;
 use regex::Regex;
 use warp_command_signatures::Argument;
 
+use crate::completer::TopLevelCommandCaseSensitivity;
+use crate::meta::{HasSpan, Span, Spanned, SpannedItem};
 use crate::signatures::CommandRegistry;
-use crate::{
-    completer::TopLevelCommandCaseSensitivity,
-    meta::{HasSpan, Span, Spanned, SpannedItem},
-};
-
-use hir::{ArgType, Command, Expression, ExternalCommand};
 
 lazy_static! {
     // Regex to test for a valid environment variable name, Environment variable names used by the
@@ -36,9 +28,15 @@ lazy_static! {
 type SpannedKeyValue = (Spanned<String>, Spanned<String>);
 
 /// A `LitePipeline` is a series of `LiteCommand`s separated by `|`.
-#[derive(Debug, Clone, new)]
+#[derive(Debug, Clone)]
 pub struct LitePipeline {
     pub commands: Vec<LiteCommand>,
+}
+
+impl LitePipeline {
+    pub fn new(commands: Vec<LiteCommand>) -> Self {
+        Self { commands }
+    }
 }
 
 impl HasSpan for LitePipeline {
@@ -74,9 +72,15 @@ impl HasSpan for LiteCommand {
 }
 
 /// A `LiteGroup` is a series of `LitePipeline`s, separated by `;`.
-#[derive(Debug, Clone, new)]
+#[derive(Debug, Clone)]
 pub struct LiteGroup {
     pub pipelines: Vec<LitePipeline>,
+}
+
+impl LiteGroup {
+    pub fn new(pipelines: Vec<LitePipeline>) -> Self {
+        Self { pipelines }
+    }
 }
 
 impl HasSpan for LiteGroup {
@@ -87,9 +91,15 @@ impl HasSpan for LiteGroup {
 
 /// A `LiteRootNode` is the root node of the parsed AST. Essentially a series of `LiteGroup`s,
 /// separated by newlines.
-#[derive(Debug, Clone, new)]
+#[derive(Debug, Clone)]
 pub struct LiteRootNode {
     pub groups: Vec<LiteGroup>,
+}
+
+impl LiteRootNode {
+    pub fn new(groups: Vec<LiteGroup>) -> Self {
+        Self { groups }
+    }
 }
 
 impl HasSpan for LiteRootNode {
@@ -163,17 +173,17 @@ fn parse_arg(
     }
     let arg_types_to_validate =
         arg_signature.map(ArgType::get_arg_types_to_validate_from_arg_signature);
-    if let Some(arg_types_to_validate) = arg_types_to_validate {
-        if !arg_types_to_validate.is_empty() {
-            return (
-                ParsedExpression::new(
-                    Expression::ValidatableArgument(arg_types_to_validate),
-                    ParsedToken(lite_arg.item.clone()),
-                )
-                .spanned(lite_arg.span),
-                None,
-            );
-        }
+    if let Some(arg_types_to_validate) = arg_types_to_validate
+        && !arg_types_to_validate.is_empty()
+    {
+        return (
+            ParsedExpression::new(
+                Expression::ValidatableArgument(arg_types_to_validate),
+                ParsedToken(lite_arg.item.clone()),
+            )
+            .spanned(lite_arg.span),
+            None,
+        );
     }
     (
         ParsedExpression::new(Expression::Literal, ParsedToken(lite_arg.item.clone()))

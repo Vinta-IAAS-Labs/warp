@@ -1,8 +1,7 @@
-use crate::{
-    object::{CloudObject, ObjectMetadata},
-    object_permissions::ObjectPermissions,
-    schema,
-};
+use warp_graphql_schema::schema;
+
+use crate::object::{CloudObject, ObjectMetadata};
+use crate::object_permissions::ObjectPermissions;
 
 #[derive(cynic::QueryFragment, Debug, Clone)]
 pub struct Folder {

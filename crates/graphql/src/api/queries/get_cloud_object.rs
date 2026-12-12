@@ -1,8 +1,10 @@
-use crate::{
-    error::UserFacingError, object::CloudObjectWithDescendants,
-    object_actions::ObjectActionHistory, request_context::RequestContext,
-    response_context::ResponseContext, schema,
-};
+use warp_graphql_schema::schema;
+
+use crate::error::UserFacingError;
+use crate::object::CloudObjectWithDescendants;
+use crate::object_actions::ObjectActionHistory;
+use crate::request_context::RequestContext;
+use crate::response_context::ResponseContext;
 
 #[derive(cynic::QueryVariables, Debug)]
 pub struct GetCloudObjectVariables {

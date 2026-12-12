@@ -1,7 +1,9 @@
 #![allow(deprecated)]
-use super::*;
 use std::collections::HashSet;
+
 use warp_multi_agent_api as api;
+
+use super::*;
 // Helper for constructing lifecycle pending events with minimal boilerplate.
 // Tests use this to focus on queue/coalescing behavior rather than payload setup.
 
@@ -22,6 +24,9 @@ fn lifecycle_pending_event(
         api::LifecycleEventType::InProgress => {
             Some(api::agent_event::lifecycle_event::Detail::InProgress(()))
         }
+        api::LifecycleEventType::Waiting => {
+            Some(api::agent_event::lifecycle_event::Detail::Waiting(()))
+        }
         api::LifecycleEventType::Succeeded => {
             Some(api::agent_event::lifecycle_event::Detail::Succeeded(()))
         }
@@ -31,9 +36,9 @@ fn lifecycle_pending_event(
                 error_message: String::new(),
             },
         )),
-        api::LifecycleEventType::Cancelled => {
-            Some(api::agent_event::lifecycle_event::Detail::Cancelled(()))
-        }
+        api::LifecycleEventType::Cancelled => Some(
+            api::agent_event::lifecycle_event::Detail::Cancelled(Default::default()),
+        ),
         api::LifecycleEventType::Blocked => {
             Some(api::agent_event::lifecycle_event::Detail::Blocked(
                 api::agent_event::lifecycle_event::Blocked {
@@ -65,6 +70,22 @@ fn lifecycle_pending_event(
     }
 }
 
+#[test]
+fn waited_on_survives_status_coalescing_and_queue_cap() {
+    let mut queue = vec![lifecycle_pending_event(
+        "wait",
+        "waiter",
+        api::LifecycleEventType::Waiting,
+        0,
+    )];
+    let next = lifecycle_pending_event("working", "waiter", api::LifecycleEventType::InProgress, 0);
+    assert!(coalesce_lifecycle_events(&mut queue, &next).is_empty());
+    queue.push(next);
+    assert_eq!(enforce_lifecycle_queue_cap(&mut queue, 0), vec!["working"]);
+    assert_eq!(queue.len(), 1);
+    assert_eq!(queue[0].event_id, "wait");
+}
+
 fn message_pending_event(event_id: &str) -> PendingEvent {
     PendingEvent {
         event_id: event_id.to_string(),
@@ -77,39 +98,6 @@ fn message_pending_event(event_id: &str) -> PendingEvent {
             message_body: "body".to_string(),
         },
     }
-}
-
-#[test]
-fn test_is_subscribed_defaults_to_all_when_subscription_omitted() {
-    assert!(is_subscribed(None, LifecycleEventType::Started));
-    assert!(is_subscribed(None, LifecycleEventType::Idle));
-    assert!(is_subscribed(None, LifecycleEventType::Restarted));
-    assert!(is_subscribed(None, LifecycleEventType::Errored));
-    assert!(is_subscribed(None, LifecycleEventType::Cancelled));
-    assert!(is_subscribed(None, LifecycleEventType::Blocked));
-}
-
-#[test]
-fn test_is_subscribed_filters_unsubscribed_event_types() {
-    let subscription = [LifecycleEventType::Started, LifecycleEventType::Idle];
-    assert!(is_subscribed(
-        Some(&subscription),
-        LifecycleEventType::Started
-    ));
-    assert!(!is_subscribed(
-        Some(&subscription),
-        LifecycleEventType::Errored
-    ));
-}
-
-#[test]
-fn test_is_subscribed_with_explicit_empty_subscription_disables_all_events() {
-    assert!(!is_subscribed(Some(&[]), LifecycleEventType::Started));
-    assert!(!is_subscribed(Some(&[]), LifecycleEventType::Idle));
-    assert!(!is_subscribed(Some(&[]), LifecycleEventType::Restarted));
-    assert!(!is_subscribed(Some(&[]), LifecycleEventType::Errored));
-    assert!(!is_subscribed(Some(&[]), LifecycleEventType::Cancelled));
-    assert!(!is_subscribed(Some(&[]), LifecycleEventType::Blocked));
 }
 
 #[test]
@@ -359,65 +347,73 @@ fn test_lifecycle_event_type_from_proto_includes_cancelled_and_blocked() {
 }
 
 #[test]
-fn restored_v1_child_conversation_re_registers_lifecycle_subscription() {
-    use crate::ai::agent::conversation::AIConversation;
-    use warp_core::features::FeatureFlag;
-    use warpui::{App, EntityId};
+fn test_server_echo_drops_matching_events_from_pending_and_awaiting_queues() {
+    // An echoed message may still be pending if another route delivered it first; it must be
+    // dropped there too, or it would later be injected as a duplicate turn.
+    let conversation_id = ai_types::AIConversationId::new();
+    let mut service = OrchestrationEventService::new_without_subscriptions();
+    service.pending_events.insert(
+        conversation_id,
+        vec![
+            message_pending_event("pending-delivered-elsewhere"),
+            lifecycle_pending_event(
+                "pending-lifecycle",
+                "child-a",
+                api::LifecycleEventType::InProgress,
+                0,
+            ),
+        ],
+    );
+    service.awaiting_server_echo_events.insert(
+        conversation_id,
+        vec![message_pending_event("awaiting-echo")],
+    );
 
-    App::test((), |mut app| async move {
-        // V1 path is gated on `!OrchestrationV2`.
-        let _v1_guard = FeatureFlag::OrchestrationV2.override_enabled(false);
+    // Both message events carry message id `message-1`.
+    service.acknowledge_delivery_from_server_echo(conversation_id, &["message-1".to_string()], &[]);
 
-        let history_model = app.add_singleton_model(|_| BlocklistAIHistoryModel::new(vec![], &[]));
+    let remaining_pending = service
+        .pending_events
+        .get(&conversation_id)
+        .expect("the unrelated lifecycle event must survive");
+    assert_eq!(remaining_pending.len(), 1);
+    assert_eq!(
+        remaining_pending[0].event_id, "pending-lifecycle",
+        "only the echoed message must be dropped from pending; unrelated events stay queued"
+    );
+    assert!(
+        !service
+            .awaiting_server_echo_events
+            .contains_key(&conversation_id),
+        "the awaiting copy must still be cleared as before"
+    );
+}
 
-        // Build a parent conversation with a server token; under V1 the
-        // parent's `server_conversation_token` is the agent identifier the
-        // child subscribes to.
-        let parent_token = "parent-token-v1";
-        let mut parent_conversation = AIConversation::new(false);
-        parent_conversation.set_server_conversation_token(parent_token.to_string());
-        let parent_conversation_id = parent_conversation.id();
-
-        // Build a child conversation pointing at the parent.
-        let mut child_conversation = AIConversation::new(false);
-        child_conversation.set_parent_conversation_id(parent_conversation_id);
-        let child_conversation_id = child_conversation.id();
-
-        let terminal_view_id = EntityId::new();
-        history_model.update(&mut app, |model, ctx| {
-            model.restore_conversations(
-                terminal_view_id,
-                vec![parent_conversation, child_conversation],
-                ctx,
-            );
-        });
-
-        // Drive the OrchestrationEventService through its standard
-        // `handle_history_event` entry point; `restore_conversations` already
-        // emitted `RestoredConversations`, so we replay it explicitly through
-        // the service to keep this test independent of subscription wiring.
-        let service = app.add_singleton_model(|_| OrchestrationEventService::default());
-        service.update(&mut app, |svc, ctx| {
-            svc.handle_history_event(
-                &BlocklistAIHistoryEvent::RestoredConversations {
-                    terminal_view_id,
-                    conversation_ids: vec![parent_conversation_id, child_conversation_id],
-                },
-                ctx,
-            );
-        });
-
-        service.read(&app, |svc, _| {
-            let routes = svc
-                .lifecycle_subscription_routes
-                .get(&child_conversation_id)
-                .expect("expected V1 lifecycle route to be registered for the child");
-            assert_eq!(routes.len(), 1, "expected exactly one route");
-            assert_eq!(routes[0].target_agent_id, parent_token);
-            assert!(
-                routes[0].subscribed_event_types.is_none(),
-                "restore re-registers with `None` (subscribe to all event types)"
-            );
-        });
-    });
+#[test]
+fn test_has_pending_events_tracks_any_event_kind() {
+    let conversation_id = ai_types::AIConversationId::new();
+    let mut service = OrchestrationEventService::new_without_subscriptions();
+    assert!(!service.has_pending_events(conversation_id));
+    service.pending_events.insert(
+        conversation_id,
+        vec![
+            lifecycle_pending_event(
+                "lifecycle-1",
+                "child-a",
+                api::LifecycleEventType::InProgress,
+                0,
+            ),
+            message_pending_event("message-event-1"),
+            lifecycle_pending_event(
+                "lifecycle-2",
+                "child-b",
+                api::LifecycleEventType::Succeeded,
+                0,
+            ),
+            message_pending_event("message-event-2"),
+        ],
+    );
+    assert!(service.has_pending_events(conversation_id));
+    service.pending_events.remove(&conversation_id);
+    assert!(!service.has_pending_events(conversation_id));
 }

@@ -1,8 +1,9 @@
-use super::{
-    error::UserFacingError, object::ObjectMetadata, object_permissions::ObjectPermissions,
-    response_context::ResponseContext,
-};
-use crate::schema;
+use warp_graphql_schema::schema;
+
+use super::error::UserFacingError;
+use super::object::ObjectMetadata;
+use super::object_permissions::ObjectPermissions;
+use super::response_context::ResponseContext;
 
 #[derive(cynic::QueryFragment, Debug, Clone)]
 pub struct Notebook {

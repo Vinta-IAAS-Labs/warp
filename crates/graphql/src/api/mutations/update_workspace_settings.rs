@@ -1,10 +1,12 @@
-use crate::{
-    error::UserFacingError, request_context::RequestContext, response_context::ResponseContext,
-    schema, workspace::WorkspaceSettings,
-};
+use warp_graphql_schema::schema;
 
-// Note that `isInviteLinkEnabled` and `IsDiscoverable` aren't fetchable from this mutation;
-// they don't come from the same code path as fetching org settings. We could change this
+use crate::error::UserFacingError;
+use crate::request_context::RequestContext;
+use crate::response_context::ResponseContext;
+use crate::workspace::WorkspaceSettings;
+
+// Note that `isDiscoverable` isn't fetchable from this mutation;
+// it doesn't come from the same code path as fetching org settings. We could change this
 // but it's not something the server will populate at the moment.
 
 /*

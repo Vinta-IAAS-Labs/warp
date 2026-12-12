@@ -1,13 +1,10 @@
 use std::collections::HashMap;
 
-use crate::ai::mcp::templatable::{
-    GalleryData, JsonTemplate, TemplatableMCPServer, TemplateVariable,
-};
-use crate::server::cloud_objects::update_manager::{UpdateManager, UpdateManagerEvent};
-use crate::server::datetime_ext::DateTimeExt;
-use chrono::DateTime;
+use cloud_object_models::{GalleryData, JsonTemplate, TemplatableMCPServer, TemplateVariable};
 use uuid::Uuid;
 use warpui::{Entity, ModelContext, SingletonEntity};
+
+use crate::server::cloud_objects::update_manager::{UpdateManager, UpdateManagerEvent};
 
 #[derive(Clone, Debug)]
 pub struct GalleryMCPServer {
@@ -83,7 +80,7 @@ impl TryFrom<GalleryMCPServer> for TemplatableMCPServer {
             name: title,
             description: Some(description),
             template: json_template,
-            version: DateTime::now().timestamp(),
+            version: chrono::Local::now().timestamp(),
             gallery_data: Some(GalleryData {
                 gallery_item_id: gallery_uuid,
                 version: gallery_version,
@@ -106,7 +103,7 @@ impl MCPGalleryManager {
 
         // Subscribe to UpdateManager events to receive MCP gallery updates
         let update_manager = UpdateManager::handle(ctx);
-        ctx.subscribe_to_model(&update_manager, |me, event, ctx| {
+        ctx.subscribe_to_model(&update_manager, |me, _, event, ctx| {
             if let UpdateManagerEvent::MCPGalleryUpdated { templates } = event {
                 me.update_gallery_items(templates.clone(), ctx);
             }

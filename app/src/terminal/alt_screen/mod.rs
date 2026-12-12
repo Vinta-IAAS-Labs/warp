@@ -1,9 +1,9 @@
 use settings::Setting as _;
+use warp_terminal::model::grid::grid_handler::TermMode;
 use warpui::{AppContext, SingletonEntity};
 
-use super::{
-    alt_screen_reporting::AltScreenReporting, model::grid::grid_handler::TermMode, TerminalModel,
-};
+use super::TerminalModel;
+use super::alt_screen_reporting::AltScreenReporting;
 
 pub mod alt_screen_element;
 

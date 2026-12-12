@@ -1,7 +1,8 @@
-use crate::{
-    error::UserFacingError, full_source_code_embedding::ContentHash,
-    request_context::RequestContext, schema,
-};
+use warp_graphql_schema::schema;
+
+use crate::error::UserFacingError;
+use crate::full_source_code_embedding::ContentHash;
+use crate::request_context::RequestContext;
 
 #[derive(cynic::QueryVariables, Debug)]
 pub struct RerankFragmentsVariables {
@@ -29,7 +30,8 @@ crate::client::define_operation! {
 
 #[derive(cynic::QueryFragment, Debug)]
 pub struct RerankFragmentsError {
-    pub error: String,
+    #[cynic(rename = "error", alias)]
+    pub message: String,
 }
 
 #[derive(cynic::QueryFragment, Debug)]

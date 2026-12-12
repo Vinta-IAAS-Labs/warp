@@ -1,16 +1,16 @@
-use std::{collections::HashMap, fmt::Display};
+use std::collections::HashMap;
+use std::fmt::Display;
 
-use crate::{
-    send_telemetry_from_app_ctx, server::telemetry::TelemetryEvent, terminal::shell::ShellType,
-};
+use anyhow::{Result, anyhow};
 use regex::Regex;
 use url::Url;
-use warp_util::path::{is_posix_portable_pathname, ShellFamily};
+use warp_core::send_telemetry_from_app_ctx;
+use warp_terminal::shell::ShellType;
+use warp_util::path::{ShellFamily, is_posix_portable_pathname};
 use warpui::AppContext;
 
 use crate::root_view::SubshellCommandArg;
-
-use anyhow::{anyhow, Result};
+use crate::server::telemetry::TelemetryEvent;
 
 /// String of hex digits meant to represent a Docker container ID.
 #[derive(Debug)]
@@ -117,5 +117,5 @@ pub fn open_docker_container(url: &Url, ctx: &mut AppContext) -> Result<()> {
 }
 
 #[cfg(test)]
-#[path = "docker_test.rs"]
+#[path = "docker_tests.rs"]
 mod tests;

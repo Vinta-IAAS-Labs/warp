@@ -1,13 +1,12 @@
 use std::sync::Arc;
 
-use crate::{
-    auth::AuthStateProvider,
-    safe_info,
-    server::server_api::referral::{ReferralInfo, ReferralsClient},
-};
 use serde::{Deserialize, Serialize};
+use warp_core::safe_info;
 use warp_core::user_preferences::GetUserPreferences as _;
+use warp_server_auth::auth_state::AuthStateProvider;
 use warpui::{Entity, ModelContext, SingletonEntity};
+
+use crate::server::server_api::referral::{ReferralInfo, ReferralsClient};
 
 // Note: The name of this key is from before this model was created. For consistency, it should
 // remain the same value

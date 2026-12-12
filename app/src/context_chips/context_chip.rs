@@ -1,17 +1,13 @@
+use std::collections::{HashMap, HashSet};
+use std::time::Duration;
+
 use serde::{Deserialize, Serialize};
-use std::{
-    collections::{HashMap, HashSet},
-    time::Duration,
-};
+use warp_core::SessionId;
+use warp_terminal::shell::ShellType;
 
 use super::ChipValue;
-
-use crate::terminal::model::{
-    block::{Block, BlockMetadata},
-    session::{Session, SessionId},
-};
-use crate::terminal::shell::ShellType;
-
+use crate::terminal::model::block::{Block, BlockMetadata};
+use crate::terminal::model::session::Session;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ShellCommandGenerator {
     command: ShellCommand,

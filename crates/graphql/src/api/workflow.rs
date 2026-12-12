@@ -1,5 +1,7 @@
-use super::{object::ObjectMetadata, object_permissions::ObjectPermissions};
-use crate::schema;
+use warp_graphql_schema::schema;
+
+use super::object::ObjectMetadata;
+use super::object_permissions::ObjectPermissions;
 
 #[derive(cynic::QueryFragment, Debug, Clone)]
 pub struct Workflow {

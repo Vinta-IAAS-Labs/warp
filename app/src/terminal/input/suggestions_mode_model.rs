@@ -1,10 +1,9 @@
+use ai_types::AIConversationId;
 use warpui::{Entity, ModelContext, ModelHandle};
 
-use crate::ai::agent::conversation::AIConversationId;
+use super::{BufferState, DynamicEnumSuggestionStatus, InputConfig, InputSuggestionsMode};
 use crate::terminal::input::buffer_model::InputBufferModel;
 use crate::terminal::input::inline_menu::InlineMenuType;
-
-use super::{BufferState, DynamicEnumSuggestionStatus, InputConfig, InputSuggestionsMode};
 
 /// Model responsible for managing the input suggestions mode state.
 pub struct InputSuggestionsModeModel {

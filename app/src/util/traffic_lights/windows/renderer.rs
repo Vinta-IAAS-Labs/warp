@@ -1,11 +1,8 @@
 //! Module containing helper functions to render the windows traffic lights.
 
-use crate::util::traffic_lights::windows::RendererState;
-use crate::util::traffic_lights::windows_only::WINDOWS_BRIGHT_RED;
-use crate::util::traffic_lights::{TrafficLightData, TrafficLightMouseStates};
-use crate::workspace::TOTAL_TAB_BAR_HEIGHT;
-use pathfinder_color::ColorU;
 use std::sync::Arc;
+
+use pathfinder_color::ColorU;
 use warp_core::ui::theme::{Fill, WarpTheme};
 use warpui::elements::{
     Align, ConstrainedBox, Container, CrossAxisAlignment, Flex, Hoverable, MainAxisAlignment,
@@ -14,6 +11,11 @@ use warpui::elements::{
 use warpui::fonts::FamilyId;
 use warpui::platform::FullscreenState;
 use warpui::{AppContext, Element, SingletonEntity};
+
+use crate::util::traffic_lights::windows::RendererState;
+use crate::util::traffic_lights::windows_only::WINDOWS_BRIGHT_RED;
+use crate::util::traffic_lights::{TrafficLightData, TrafficLightMouseStates};
+use crate::workspace::TOTAL_TAB_BAR_HEIGHT;
 
 /// Possible window traffic light icons.
 #[derive(Copy, Clone)]
@@ -26,7 +28,7 @@ pub(super) enum WindowsTrafficLightIcon {
 
 /// The golden ratio. Windows uses this ratio as the line height--using it ensures that each symbol
 /// icon is perfectly centered within its bounding box.
-const GOLDEN_RATIO: f32 = 1.618_034;
+const GOLDEN_RATIO: f32 = std::f32::consts::GOLDEN_RATIO;
 
 /// The width of each icon. Though not well documented, this matches the exact width of the window
 /// controls when rendered natively by the OS.

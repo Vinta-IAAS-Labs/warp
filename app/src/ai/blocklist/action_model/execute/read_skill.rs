@@ -1,21 +1,21 @@
-use super::{ActionExecution, AnyActionExecution, ExecuteActionInput, PreprocessActionInput};
-use crate::ai::skills::{SkillManager, SkillTelemetryEvent};
-use crate::send_telemetry_from_ctx;
-use ai::agent::action_result::AnyFileContent;
-use warpui::{ModelContext, SingletonEntity};
-
-use crate::ai::agent::AIAgentActionType;
-use crate::ai::agent::ReadSkillRequest;
-use crate::ai::agent::ReadSkillResult;
-use ai::agent::action_result::FileContext;
+use ai::agent::action::{AIAgentActionType, ReadSkillRequest};
+use ai::agent::action_result::{AnyFileContent, FileContext, ReadSkillResult};
 use futures::future::{BoxFuture, FutureExt};
-use warpui::Entity;
+use warp_core::send_telemetry_from_ctx;
+use warpui::{Entity, ModelContext, ModelHandle, SingletonEntity};
 
-pub struct ReadSkillExecutor;
+use super::{ActionExecution, AnyActionExecution, ExecuteActionInput, PreprocessActionInput};
+use crate::ai::blocklist::SessionContext;
+use crate::ai::skills::{SkillManager, SkillTelemetryEvent};
+use crate::terminal::model::session::active_session::ActiveSession;
+
+pub struct ReadSkillExecutor {
+    active_session: ModelHandle<ActiveSession>,
+}
 
 impl ReadSkillExecutor {
-    pub fn new() -> Self {
-        Self
+    pub fn new(active_session: ModelHandle<ActiveSession>) -> Self {
+        Self { active_session }
     }
 
     pub(super) fn should_autoexecute(
@@ -31,15 +31,24 @@ impl ReadSkillExecutor {
         &mut self,
         input: ExecuteActionInput,
         ctx: &mut ModelContext<Self>,
-    ) -> impl Into<AnyActionExecution> {
+    ) -> impl Into<AnyActionExecution> + use<> {
         let ExecuteActionInput { action, .. } = input;
         let AIAgentActionType::ReadSkill(ReadSkillRequest { skill: skill_ref }) = &action.action
         else {
             return ActionExecution::<ReadSkillResult>::InvalidAction;
         };
 
-        match SkillManager::as_ref(ctx).skill_by_reference(skill_ref) {
-            Some(skill) => {
+        // Resolve from the catalog selected by the active session's host, so
+        // remote sessions read the host-rendered bundled skill.
+        let path_origin =
+            SessionContext::from_session(self.active_session.as_ref(ctx), ctx).skill_path_origin();
+
+        match SkillManager::as_ref(ctx).active_skill_by_reference_with_origin(
+            skill_ref,
+            &path_origin,
+            ctx,
+        ) {
+            Ok(skill) => {
                 send_telemetry_from_ctx!(
                     SkillTelemetryEvent::Read {
                         reference: skill_ref.clone(),
@@ -51,14 +60,14 @@ impl ReadSkillExecutor {
                     ctx
                 );
                 let content = FileContext::new(
-                    skill.path.to_string_lossy().into_owned(),
+                    skill.path.display_path(),
                     AnyFileContent::StringContent(skill.content.clone()),
                     skill.line_range.clone(),
                     None,
                 );
                 ActionExecution::Sync(ReadSkillResult::Success { content }.into())
             }
-            None => {
+            Err(error) => {
                 send_telemetry_from_ctx!(
                     SkillTelemetryEvent::Read {
                         reference: skill_ref.clone(),
@@ -69,9 +78,7 @@ impl ReadSkillExecutor {
                     },
                     ctx
                 );
-                ActionExecution::Sync(
-                    ReadSkillResult::Error(format!("Skill not found: {:?}", skill_ref)).into(),
-                )
+                ActionExecution::Sync(ReadSkillResult::Error(error.to_string()).into())
             }
         }
     }

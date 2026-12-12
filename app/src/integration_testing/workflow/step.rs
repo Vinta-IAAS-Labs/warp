@@ -1,20 +1,19 @@
-use warpui::{
-    async_assert, integration::TestStep, windowing::WindowManager, SingletonEntity, WindowId,
-};
-
-use crate::{
-    cloud_object::{model::persistence::CloudModel, CloudObjectEventEntrypoint, Space},
-    drive::OpenWarpDriveObjectSettings,
-    integration_testing::view_getters::workspace_view,
-    server::{
-        cloud_objects::update_manager::UpdateManager,
-        ids::{ClientId, SyncId},
-    },
-    workflows::{manager::WorkflowOpenSource, workflow::Workflow, WorkflowViewMode},
-    workspaces::user_workspaces::UserWorkspaces,
-};
+use cloud_object_models::Workflow;
+use cloud_objects::cloud_object::CloudObjectEventEntrypoint;
+use cloud_objects::ids::{ClientId, SyncId};
+use warpui::integration::TestStep;
+use warpui::windowing::WindowManager;
+use warpui::{SingletonEntity, WindowId, async_assert};
 
 use super::open_workflow_count;
+use crate::cloud_object::Space;
+use crate::cloud_object::model::persistence::CloudModel;
+use crate::drive::OpenWarpDriveObjectSettings;
+use crate::integration_testing::view_getters::workspace_view;
+use crate::server::cloud_objects::update_manager::UpdateManager;
+use crate::workflows::WorkflowViewMode;
+use crate::workflows::manager::WorkflowOpenSource;
+use crate::workspaces::user_workspaces::UserWorkspaces;
 
 /// Create a personal workflow and save its sync ID into the step data.
 pub fn create_a_personal_workflow(key: impl Into<String>) -> TestStep {

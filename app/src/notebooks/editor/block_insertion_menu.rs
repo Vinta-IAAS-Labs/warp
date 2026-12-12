@@ -1,41 +1,33 @@
 use std::sync::Arc;
 
+use cloud_objects::cloud_object::ObjectIdType;
+use cloud_objects::drive::CloudObjectTypeAndId;
+use cloud_objects::ids::SyncId;
 use serde::{Deserialize, Serialize};
+use warp_core::ui::appearance::Appearance;
+use warp_core::ui::icons::Icon;
+use warp_core::ui::theme::Fill;
 use warp_editor::content::text::BufferBlockItem;
-use warpui::{
-    elements::{
-        AnchorPair, Border, Container, CornerRadius, MouseStateHandle, OffsetPositioning,
-        OffsetType, PositionedElementOffsetBounds, PositioningAxis, Radius, SavePosition, Stack,
-        XAxisAnchor, YAxisAnchor,
-    },
-    presenter::ChildView,
-    ui_components::{
-        button::ButtonTooltipPosition,
-        components::{UiComponent, UiComponentStyles},
-    },
-    AppContext, Element, SingletonEntity, ViewContext, ViewHandle,
+use warpui::elements::{
+    AnchorPair, Border, Container, CornerRadius, MouseStateHandle, OffsetPositioning, OffsetType,
+    PositionedElementOffsetBounds, PositioningAxis, Radius, SavePosition, Stack, XAxisAnchor,
+    YAxisAnchor,
 };
+use warpui::presenter::ChildView;
+use warpui::ui_components::button::ButtonTooltipPosition;
+use warpui::ui_components::components::{UiComponent, UiComponentStyles};
+use warpui::{AppContext, Element, SingletonEntity, ViewContext, ViewHandle};
 
-use crate::{
-    appearance::Appearance,
-    cloud_object::{model::persistence::CloudModel, ObjectIdType, Space},
-    drive::CloudObjectTypeAndId,
-    menu::{self, Menu, MenuItemFields},
-    notebooks::telemetry::EmbeddedObjectInfo,
-    search::notebook_embedding::{
-        searcher::EmbeddingSearchItemAction,
-        view::{EmbeddingSearchEvent, EmbeddingSearchMenu},
-    },
-    server::ids::SyncId,
-    themes::theme::Fill,
-    ui_components::{buttons::icon_button, icons::Icon},
-};
-
-use super::{
-    embedded_item::EmbeddedWorkflow,
-    view::{EditorViewAction, EditorViewEvent, RichTextEditorView},
-    BlockType,
-};
+use super::BlockType;
+use super::embedded_item::EmbeddedWorkflow;
+use super::view::{EditorViewAction, EditorViewEvent, RichTextEditorView};
+use crate::cloud_object::Space;
+use crate::cloud_object::model::persistence::CloudModel;
+use crate::menu::{self, Menu, MenuItemFields};
+use crate::notebooks::telemetry::EmbeddedObjectInfo;
+use crate::search::notebook_embedding::searcher::EmbeddingSearchItemAction;
+use crate::search::notebook_embedding::view::{EmbeddingSearchEvent, EmbeddingSearchMenu};
+use crate::ui_components::buttons::icon_button;
 
 /// The saved position ID for the block insertion button.
 const BLOCK_INSERT_BUTTON_ID: &str = "notebook_block_insertion_button";

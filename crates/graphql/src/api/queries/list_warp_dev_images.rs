@@ -1,4 +1,6 @@
-use crate::{error::UserFacingError, schema};
+use warp_graphql_schema::schema;
+
+use crate::error::UserFacingError;
 
 #[derive(cynic::QueryVariables, Debug)]
 pub struct ListWarpDevImagesVariables {}

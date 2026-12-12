@@ -1,29 +1,28 @@
+use std::iter;
+use std::path::Path;
+
+use warp_core::ui::appearance::Appearance;
+use warp_core::ui::icons::Icon;
+use warp_core::ui::theme::Fill;
+use warp_core::ui::theme::color::internal_colors;
+use warp_search_core::result_renderer::ItemHighlightState;
+use warpui::elements::{
+    Border, ChildView, ConstrainedBox, Container, CornerRadius, CrossAxisAlignment, Empty,
+    Expanded, Flex, HighlightedRange, MainAxisAlignment, MainAxisSize, MouseStateHandle,
+    ParentElement, Radius, Shrinkable, Text,
+};
+use warpui::ui_components::components::UiComponent;
+use warpui::{AppContext, Element, EventContext, SingletonEntity, ViewHandle};
+
+use crate::ai::agent::ProgrammingLanguage;
 use crate::ai::blocklist::inline_action::inline_action_header::{
     INLINE_ACTION_HEADER_VERTICAL_PADDING, INLINE_ACTION_HORIZONTAL_PADDING,
 };
 use crate::ai::blocklist::inline_action::inline_action_icons::icon_size;
+use crate::code::editor::view::CodeEditorView;
 use crate::code::editor_management::CodeSource;
 use crate::search::files::icon::icon_from_file_path;
-use crate::search::ItemHighlightState;
-use std::iter;
-use warp_core::ui::theme::Fill;
-use warpui::elements::{ChildView, HighlightedRange, MouseStateHandle};
-use warpui::{
-    elements::{
-        Border, ConstrainedBox, Container, CornerRadius, CrossAxisAlignment, Empty, Expanded, Flex,
-        MainAxisAlignment, MainAxisSize, ParentElement, Radius, Shrinkable, Text,
-    },
-    ui_components::components::UiComponent,
-    AppContext, Element, SingletonEntity,
-};
-use warpui::{EventContext, ViewHandle};
-
-use crate::code::editor::view::CodeEditorView;
-use crate::ui_components::blended_colors;
-use crate::ui_components::buttons::icon_button;
-use crate::{ai::agent::ProgrammingLanguage, ui_components::buttons::icon_button_with_color};
-use crate::{appearance::Appearance, ui_components::icons::Icon};
-use std::path::Path;
+use crate::ui_components::buttons::{icon_button, icon_button_with_color};
 
 const CODE_BLOCK_CORNER_RADIUS: f32 = 8.0;
 
@@ -118,6 +117,7 @@ pub fn render_code_block_plain(
     code: &str,
     find_highlight_ranges: impl Iterator<Item = HighlightedRange>,
     options: CodeBlockOptions,
+    selectable: bool,
     app: &AppContext,
     source: Option<CodeSource>,
 ) -> Box<dyn Element> {
@@ -129,9 +129,9 @@ pub fn render_code_block_plain(
         appearance.monospace_font_family(),
         appearance.monospace_font_size(),
     )
-    .with_color(blended_colors::text_main(theme, theme.surface_1()))
+    .with_color(internal_colors::text_main(theme, theme.surface_1()))
     .with_highlights(find_highlight_ranges)
-    .with_selectable(true)
+    .with_selectable(selectable)
     .finish();
 
     render_code_block_internal(code, code_element, options, app, source, false)
@@ -155,7 +155,7 @@ pub fn render_runnable_code_snippet(
             appearance.monospace_font_family(),
             appearance.monospace_font_size(),
         )
-        .with_color(blended_colors::text_sub(theme, theme.surface_3()))
+        .with_color(internal_colors::text_sub(theme, theme.surface_3()))
         .finish()
     });
     let allow_execution = language.is_none_or(|lang| lang.is_shell());
@@ -171,6 +171,7 @@ pub fn render_runnable_code_snippet(
             mouse_handles,
             file_path: None,
         },
+        true,
         app,
         None,
     )
@@ -220,7 +221,7 @@ fn render_linked_code_block_internal(
                 mouse_handles.insert_button,
                 insert_text,
                 on_insert,
-                Some(Fill::from(blended_colors::text_main(
+                Some(Fill::from(internal_colors::text_main(
                     theme,
                     theme.surface_1(),
                 ))),
@@ -239,7 +240,7 @@ fn render_linked_code_block_internal(
                 mouse_handles.copy_button,
                 code_clone.clone(),
                 on_copy,
-                Some(Fill::from(blended_colors::text_main(
+                Some(Fill::from(internal_colors::text_main(
                     theme,
                     theme.surface_1(),
                 ))),
@@ -254,11 +255,11 @@ fn render_linked_code_block_internal(
             let open_button = render_button(
                 appearance,
                 Icon::LinkExternal,
-                "Open in Warp",
+                "Open file",
                 mouse_handles.open_button,
                 code_clone.clone(),
                 on_open,
-                Some(Fill::from(blended_colors::text_main(
+                Some(Fill::from(internal_colors::text_main(
                     theme,
                     theme.surface_1(),
                 ))),
@@ -435,7 +436,7 @@ fn render_code_block_internal(
                 appearance.ui_font_family(),
                 appearance.monospace_font_size(),
             )
-            .with_color(blended_colors::text_main(theme, theme.background()))
+            .with_color(internal_colors::text_main(theme, theme.background()))
             .finish();
             let formatted_insert_text = {
                 let line_number =

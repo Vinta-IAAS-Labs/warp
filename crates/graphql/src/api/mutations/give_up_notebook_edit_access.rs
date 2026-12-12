@@ -1,8 +1,7 @@
-use crate::{
-    notebook::{UpdateNotebookEditAccessInput, UpdateNotebookEditAccessResult},
-    request_context::RequestContext,
-    schema,
-};
+use warp_graphql_schema::schema;
+
+use crate::notebook::{UpdateNotebookEditAccessInput, UpdateNotebookEditAccessResult};
+use crate::request_context::RequestContext;
 
 #[derive(cynic::QueryVariables, Debug)]
 pub struct GiveUpNotebookEditAccessVariables {

@@ -3,17 +3,17 @@
 
 mod api;
 
-pub use api::*;
+use std::sync::Arc;
 
+use ai_types::WarpAiExecutionContext;
+pub use api::*;
 use chrono::NaiveDateTime;
 use itertools::Itertools;
 use parking_lot::FairMutex;
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
 
-use crate::ai_assistant::execution_context::WarpAiExecutionContext;
-use crate::terminal::model::block::BlockState;
 use crate::terminal::TerminalModel;
+use crate::terminal::model::block::BlockState;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CommandContext {
@@ -36,8 +36,8 @@ pub struct ContextMessageInput {
 /// to predict the next command.
 #[derive(Clone)]
 pub struct HistoryContext {
-    pub previous_commands: Vec<crate::persistence::model::Command>,
-    pub next_command: crate::persistence::model::Command,
+    pub previous_commands: Vec<persistence::model::Command>,
+    pub next_command: persistence::model::Command,
 }
 
 /// Context needed for a Next Command suggestion that remains constant regardless of what
@@ -58,8 +58,8 @@ struct CommandWithContext {
     pub start_ts: Option<NaiveDateTime>,
 }
 
-impl From<&crate::persistence::model::Command> for CommandWithContext {
-    fn from(command: &crate::persistence::model::Command) -> Self {
+impl From<&persistence::model::Command> for CommandWithContext {
+    fn from(command: &persistence::model::Command) -> Self {
         CommandWithContext {
             command: command.command.clone(),
             pwd: command.pwd.clone(),
@@ -209,5 +209,5 @@ pub fn create_generate_ai_input_suggestions_request(
 }
 
 #[cfg(test)]
-#[path = "generate_ai_input_suggestions_test.rs"]
+#[path = "generate_ai_input_suggestions_tests.rs"]
 mod tests;

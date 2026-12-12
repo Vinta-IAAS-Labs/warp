@@ -1,15 +1,13 @@
 use std::sync::Arc;
 
+use cloud_object_models::NotebookId;
 use warp_core::ui::icons::Icon;
 use warp_core::ui::theme::AnsiColorIdentifier;
 use warpui::elements::{ChildView, Element, Empty, ParentElement, Wrap};
 use warpui::{AppContext, Entity, TypedActionView, View, ViewContext, ViewHandle};
 
-use crate::notebooks::NotebookId;
+use super::{Artifact, file_button_label};
 use crate::terminal::input::MenuPositioning;
-
-use super::file_button_label;
-use super::Artifact;
 use crate::view_components::action_button::{
     ActionButton, ActionButtonTheme, ButtonSize, SecondaryTheme, TooltipAlignment,
 };
@@ -191,6 +189,9 @@ fn collect_buttons(
                     make_file_button(button_text, artifact_uid.clone(), theme)
                 }));
             }
+            // External references are reported for reverse-lookup and have no
+            // actionable button in the artifact row.
+            Artifact::ExternalReference { .. } => {}
         }
     }
 
